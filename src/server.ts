@@ -4,8 +4,9 @@ import express, {
   type Response,
 } from 'express';
 import { Pool } from 'pg';
+import config from './config';
 const app: Application = express();
-const port = 5000;
+// const port = 5000;
 
 // Express Inbuild middelware app.use() diya korte hoy
 app.use(express.json());
@@ -14,8 +15,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // serverless postgressql database er sathe pool diya express.js er connection kora hoyase
 const pool = new Pool({
-  connectionString:
-    'postgresql://neondb_owner:npg_dMaPs0evoDy4@ep-muddy-tooth-bity53i0.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=false&channel_binding=require',
+  connectionString: config.connectionString,
 });
 // console.log(pool)
 
@@ -184,6 +184,6 @@ app.delete('/api/v1/users/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.listen(port, () => {
-  console.log(`The server is running on the port ${port}`);
+app.listen(config.port, () => {
+  console.log(`The server is running on the port ${config.port}`);
 });
