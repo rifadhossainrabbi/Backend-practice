@@ -1,51 +1,74 @@
 # Assignment 2 — User Management REST API
 
-একটি beginner-friendly backend project যেখানে **Node.js, Express.js, TypeScript এবং PostgreSQL (NeonDB)** ব্যবহার করে User Management REST API তৈরি করা হয়েছে।
+এই project-এ Node.js, Express.js, TypeScript এবং PostgreSQL (NeonDB) ব্যবহার করে একটি modular User Management REST API তৈরি করা হয়েছে।
 
-এই README-তে শুধু command নয়, project-এর প্রতিটি folder/file-এর দায়িত্ব, request কীভাবে server থেকে database পর্যন্ত যায়, SQL query কীভাবে কাজ করে এবং প্রতিটি API কী করে—ধাপে ধাপে ব্যাখ্যা করা হয়েছে।
+এই README-তে ZIP-এর বর্তমান source code অনুযায়ী কী কী কাজ করা হয়েছে, প্রতিটি file-এর দায়িত্ব, request flow, CRUD API, TypeScript type declaration-এর অবস্থা এবং যেসব জায়গায় উন্নতি দরকার—সব আলাদা করে ব্যাখ্যা করা হয়েছে।
+
+> **গুরুত্বপূর্ণ:** নিচের “করা হয়েছে” অংশটি ZIP-এর code দেখে লেখা। “যা ঠিক করা দরকার” অংশে code review-তে পাওয়া সমস্যা উল্লেখ করা হয়েছে; এগুলোকে completed feature হিসেবে ধরা যাবে না।
 
 ---
 
-## 1. Project-এর বর্তমান অবস্থা
+# 1. Project-এর বর্তমান অগ্রগতি
 
-এই project-এ বর্তমানে নিচের কাজগুলো করা হয়েছে:
+বর্তমান project-এ যা করা হয়েছে:
 
 - Express application তৈরি করা হয়েছে।
-- JSON, text এবং URL-encoded request body পড়ার middleware যোগ করা হয়েছে।
-- NeonDB PostgreSQL database-এর সঙ্গে `pg` package দিয়ে connection pool তৈরি করা হয়েছে।
-- `users` table তৈরি করার `initDB()` function লেখা হয়েছে।
-- User create, read, update এবং delete করার API route লেখা হয়েছে।
-- SQL query-তে parameterized values (`$1`, `$2`...) ব্যবহার করা হয়েছে।
-- Development-এর জন্য `tsx watch` ব্যবহার করা হয়েছে।
+- Express-এর built-in middleware configure করা হয়েছে।
+- User-related route আলাদা `user.route.ts` file-এ রাখা হয়েছে।
+- Route handler/controller logic `user.controller.ts`-এ রাখা হয়েছে।
+- Database query `user.service.ts`-এ রাখা হয়েছে।
+- User-এর TypeScript interface `user.interface.ts`-এ declare করা হয়েছে।
+- PostgreSQL-এর জন্য `pg` package-এর `Pool` ব্যবহার করা হয়েছে।
+- NeonDB connection string `.env` থেকে নেওয়া হচ্ছে।
+- Database table তৈরির জন্য `initDB()` function লেখা হয়েছে।
+- User create, get all, get by ID, update এবং delete করার service/controller/route লেখা হয়েছে।
+- SQL query-তে parameter placeholders (`$1`, `$2`...) ব্যবহার করা হয়েছে।
+- Update query-তে `COALESCE()` এবং `updated_at = NOW()` ব্যবহার করা হয়েছে।
+- Update ও Delete-এর ক্ষেত্রে `rowCount === 0` হলে `404 User not found` response দেওয়া হয়েছে।
+- Development server চালানোর জন্য `tsx watch` script ব্যবহার করা হয়েছে।
 
-> **গুরুত্বপূর্ণ:** কোডে CRUD route থাকলেও database initialization-এর SQL statement-এ একটি typo আছে: `IF NOT EXISTs` লেখা হয়েছে। PostgreSQL-এর সঠিক syntax হলো `IF NOT EXISTS`। তাই table creation query ঠিক না করা পর্যন্ত database initialization ব্যর্থ হতে পারে।
+## এখনো অসম্পূর্ণ / উন্নতি প্রয়োজন
+
+- `CREATE TABLE IF NOT EXISTs` SQL syntax ভুল।
+- `server.ts`-এ `initDB()`-কে `await` করা হয়নি।
+- `GET by ID` route-এ user না পেলে `404` check নেই।
+- Request body-এর TypeScript type controller-এ নির্দিষ্ট করা হয়নি; Express-এর default `req.body` এখানে effectively `any`।
+- `IUser` interface create এবং update—দুই ধরনের payload-এর জন্য একসঙ্গে ব্যবহার করা হয়েছে, যা ঠিক নয়।
+- `IUser.id`-এর type `string`, কিন্তু PostgreSQL `SERIAL` ID integer তৈরি করে।
+- Password hash করা হয়নি এবং response-এ password চলে যেতে পারে।
+- Validation, authentication, authorization এবং automated test এখনো যোগ করা হয়নি।
 
 ---
 
-## 2. Technology Stack
+# 2. Technology Stack
 
-| Technology / Package | এই project-এ কাজ |
+| Technology / Package | Project-এ ব্যবহার |
 |---|---|
-| Node.js | JavaScript/TypeScript server-side runtime |
-| TypeScript | JavaScript-এর ওপর type system |
-| Express.js | HTTP server ও API route তৈরি |
+| Node.js | Server-side JavaScript runtime |
+| TypeScript | JavaScript-এর সঙ্গে static typing |
+| Express.js | HTTP server, middleware ও API routes |
 | PostgreSQL | Relational database |
-| NeonDB | Cloud-hosted PostgreSQL service |
+| NeonDB | Cloud-hosted PostgreSQL |
 | `pg` | Node.js থেকে PostgreSQL query চালানো |
-| `Pool` | Database connection pool পরিচালনা |
-| `dotenv` | `.env` file থেকে environment variable পড়া |
-| `tsx` | TypeScript file চালানো এবং development-এ watch করা |
-| `@types/express`, `@types/node`, `@types/pg` | TypeScript-এর type definitions |
+| `Pool` | Database connection pool |
+| `dotenv` | `.env` থেকে environment variable load |
+| `tsx` | TypeScript file চালানো এবং watch mode |
+| `@types/express` | Express-এর TypeScript type definitions |
+| `@types/node` | Node.js-এর TypeScript type definitions |
+| `@types/pg` | `pg` package-এর TypeScript type definitions |
 
 ---
 
-## 3. Project Folder Structure
+# 3. Project Folder Structure
+
+ZIP-এর বর্তমান structure:
 
 ```text
 assignment-2/
 │
 ├── src/
 │   ├── app.ts
+│   ├── server.ts
 │   │
 │   ├── config/
 │   │   └── index.ts
@@ -53,38 +76,79 @@ assignment-2/
 │   ├── db/
 │   │   └── index.ts
 │   │
-│   └── server.ts
+│   └── modules/
+│       └── users/
+│           ├── user.controller.ts
+│           ├── user.interface.ts
+│           ├── user.route.ts
+│           └── user.service.ts
 │
 ├── .env
 ├── .gitignore
 ├── package.json
 ├── package-lock.json
-├── tsconfig.json
-└── README.md
+├── README.md
+└── tsconfig.json
 ```
 
-### প্রতিটি folder ও file-এর দায়িত্ব
+## কোন file কী কাজ করে?
 
-#### `src/`
-
-এখানে application-এর মূল TypeScript source code রাখা হয়েছে। Source code এক জায়গায় না রেখে দায়িত্ব অনুযায়ী আলাদা file/folder-এ ভাগ করা হয়েছে।
-
-#### `src/app.ts` — Express application ও API routes
+### `src/app.ts` — Express application
 
 এই file-এ:
 
-1. Express application তৈরি করা হয়েছে।
-2. প্রয়োজনীয় middleware configure করা হয়েছে।
-3. Root route (`GET /`) লেখা হয়েছে।
-4. User-এর CRUD API routes লেখা হয়েছে।
-5. Route থেকে database query চালানোর জন্য `pool` import করা হয়েছে।
-6. শেষে `app` export করা হয়েছে।
+- Express application তৈরি করা হয়েছে।
+- JSON, text ও URL-encoded middleware configure করা হয়েছে।
+- `/api/v1/users` path-এ `userRoute` mount করা হয়েছে।
+- `/` root route তৈরি করা হয়েছে।
+- Express application-টি export করা হয়েছে।
 
-এখানে `app.listen()` নেই। অর্থাৎ এই file application তৈরি ও configure করে; server কোন port-এ চালু হবে, সেটি `server.ts` ঠিক করে।
+এখানে `app.listen()` নেই। Server চালু করার কাজ `server.ts` করে।
 
-#### `src/config/index.ts` — Configuration management
+বর্তমান code-এ `pool` import করা হয়েছে কিন্তু ব্যবহার করা হয়নি। এই unused import সরিয়ে দেওয়া উচিত।
 
-এই file-এর দায়িত্ব হলো environment variable পড়া এবং প্রয়োজনীয় configuration এক জায়গায় রাখা।
+### `src/server.ts` — Server startup
+
+এই file `app`, `config` এবং `initDB` import করে।
+
+বর্তমান code:
+
+```ts
+const main = async () => {
+  initDB();
+
+  app.listen(config.port, () => {
+    console.log(`The server is running on the port ${config.port}`);
+  });
+};
+
+main();
+```
+
+এখানে `main()` function server চালু করে। তবে `initDB()`-এর আগে `await` নেই। ফলে database table তৈরি হওয়ার কাজ শেষ হওয়ার আগেই server listen শুরু করতে পারে।
+
+আরও নিরাপদ startup flow-এর উদাহরণ:
+
+```ts
+const main = async () => {
+  await initDB();
+
+  app.listen(config.port, () => {
+    console.log(`The server is running on the port ${config.port}`);
+  });
+};
+
+main().catch((error) => {
+  console.error('Application startup failed:', error);
+  process.exit(1);
+});
+```
+
+এটি ব্যবহার করার আগে `initDB()`-কে এমনভাবে update করতে হবে যেন database error হলে সেটি throw করে; শুধু catch করে log করলে `main()` বুঝতে পারবে না initialization ব্যর্থ হয়েছে।
+
+### `src/config/index.ts` — Configuration
+
+বর্তমান code:
 
 ```ts
 import dotenv from 'dotenv';
@@ -102,27 +166,29 @@ const config = {
 export default config;
 ```
 
-লাইন ধরে বোঝা:
+ব্যাখ্যা:
 
-- `dotenv` `.env` file থেকে variable `process.env`-এ load করে।
-- `path` file path তৈরি করতে সাহায্য করে।
+- `dotenv.config()` `.env` file load করে।
 - `process.cwd()` বর্তমান working directory দেয়।
-- `PORT` server-এর port নির্ধারণ করে।
-- `DATABASE_URL` PostgreSQL connection string দেয়।
-- `export default config` দিয়ে অন্য file-এ configuration ব্যবহার করা যায়।
+- `path.join()` দিয়ে `.env` file-এর path তৈরি হয়।
+- `process.env.PORT` server-এর port নেয়।
+- `process.env.DATABASE_URL` PostgreSQL connection string নেয়।
+- `config` object অন্য file-এ ব্যবহার করার জন্য export করা হয়েছে।
 
-`.env` file-এর format এমন হবে (নিজের আসল credential বসাবে):
+`.env`-এর format:
 
 ```env
 PORT=5000
 DATABASE_URL=your_neon_database_connection_string
 ```
 
-**সতর্কতা:** আসল database URL/password কখনো README, GitHub বা public repository-তে প্রকাশ করবে না।
+নিজের আসল connection string বা password README/GitHub-এ প্রকাশ করবে না।
 
-#### `src/db/index.ts` — Database connection ও table initialization
+**TypeScript note:** `process.env.DATABASE_URL as string` শুধু TypeScript-কে বলে value-টিকে string হিসেবে ধরতে। এটি runtime-এ value আছে কি না যাচাই করে না। তাই environment variable না থাকলে আলাদাভাবে check করা উচিত।
 
-এই file database-related কাজ করে।
+### `src/db/index.ts` — Database connection
+
+বর্তমান code:
 
 ```ts
 import { Pool } from 'pg';
@@ -133,18 +199,13 @@ export const pool = new Pool({
 });
 ```
 
-- `Pool` হলো `pg` package-এর connection pool class।
-- `new Pool()` PostgreSQL connection pool তৈরি করে।
+- `Pool` PostgreSQL connection pool তৈরি করে।
 - `connectionString` config file থেকে আসে।
-- `export const pool` করার কারণে `app.ts`-সহ অন্য file-এ একই pool import করা যায়।
+- `pool` export করা হয়েছে, যাতে service file-এ import করে query চালানো যায়।
 
-**Connection Pool কেন ব্যবহার করা হয়?**
+**Connection Pool:** প্রতিটি request-এর জন্য নতুন connection না খুলে connection pool-এর connection reuse করা যায়।
 
-প্রতিটি API request-এর জন্য নতুন database connection তৈরি না করে pool-এর connection পুনরায় ব্যবহার করা যায়। এতে connection পরিচালনা সহজ হয় এবং বারবার connection তৈরি করার overhead কমে।
-
-এই file-এ `initDB()` function-ও আছে। এর কাজ হলো `users` table না থাকলে তৈরি করা।
-
-বর্তমান SQL-এর typo ঠিক করে query হওয়া উচিত:
+এই file-এ `initDB()` function আছে, যা `users` table তৈরি করার চেষ্টা করে। বর্তমান SQL-এ `IF NOT EXISTs` লেখা হয়েছে; PostgreSQL-এর সঠিক keyword হলো `IF NOT EXISTS`। সঠিক statement:
 
 ```sql
 CREATE TABLE IF NOT EXISTS users (
@@ -159,80 +220,85 @@ CREATE TABLE IF NOT EXISTS users (
 );
 ```
 
-#### `src/server.ts` — Application চালু করা
+### `src/modules/users/` — User module
 
-```ts
-import app from './app';
-import config from './config';
-import { initDB } from './db';
-```
+User module-কে চারটি দায়িত্বে ভাগ করা হয়েছে:
 
-এই file প্রয়োজনীয় module import করে এবং server start করে।
+| File | দায়িত্ব |
+|---|---|
+| `user.interface.ts` | User data-এর TypeScript shape/type |
+| `user.route.ts` | কোন HTTP method কোন controller চালাবে |
+| `user.controller.ts` | Request নেওয়া, service call, response পাঠানো |
+| `user.service.ts` | Database-এর SQL query চালানো |
 
-- `app` হলো Express application।
-- `config` থেকে port পাওয়া যায়।
-- `initDB` database table initialize করার function।
-
-বর্তমান code-এ `initDB()`-কে `await` করা হয়নি। ফলে database initialization শেষ হওয়ার আগেই `app.listen()` চলতে পারে। ভালো startup flow হবে database initialization সফল হওয়ার পর server চালু করা। এ ছাড়া `initDB()`-এর ভেতরে error catch করে শুধু log করা হচ্ছে; error হলে startup বন্ধ করার ব্যবস্থাও এখনো নেই।
+এটি modular structure-এর একটি ভালো শুরু। Route, Controller ও Service আলাদা রাখায় code পড়া এবং maintain করা সহজ হয়।
 
 ---
 
-## 4. Application কীভাবে কাজ করে?
-
-একটি API request-এর সাধারণ flow:
+# 4. Request কীভাবে কাজ করে? (Complete Flow)
 
 ```text
 Client (Postman / Thunder Client)
               |
               | HTTP Request
               v
-       src/server.ts
-       Server starts
+          src/server.ts
+          Server Startup
               |
               v
-        src/app.ts
-       Express App
+           src/app.ts
+         Express Application
               |
               v
-          Middleware
-       (express.json etc.)
+           Middleware
+       express.json() etc.
               |
               v
-          API Route
-     GET / POST / PUT / DELETE
+       src/modules/users/
+          user.route.ts
+        Route matching
               |
               v
-        src/db/index.ts
-          Pool Query
+       user.controller.ts
+    Request / Response handling
               |
               v
-       NeonDB PostgreSQL
+        user.service.ts
+         SQL queries
               |
               v
-        Query Result
+         src/db/index.ts
+           PostgreSQL Pool
               |
               v
-        JSON Response
-           to Client
+        NeonDB PostgreSQL
+              |
+              v
+          Query Result
+              |
+              v
+       Controller JSON Response
+              |
+              v
+             Client
 ```
 
 উদাহরণ: `POST /api/v1/users` request এলে:
 
-1. Client JSON body পাঠায়।
-2. `express.json()` body parse করে।
-3. POST route `req.body` থেকে user-এর তথ্য নেয়।
-4. `pool.query()` PostgreSQL-এ INSERT query চালায়।
-5. Database নতুন row তৈরি করে।
-6. `RETURNING *` inserted row ফেরত দেয়।
-7. Express `res.status(201).json()` দিয়ে response পাঠায়।
+1. Client user-এর তথ্য JSON body-তে পাঠায়।
+2. `express.json()` JSON body parse করে।
+3. `user.route.ts` POST request-এর জন্য `createUser` controller নির্বাচন করে।
+4. `user.controller.ts` `req.body` নিয়ে service call করে।
+5. `user.service.ts` `pool.query()` দিয়ে INSERT query চালায়।
+6. PostgreSQL নতুন row তৈরি করে।
+7. `RETURNING *` inserted row ফেরত দেয়।
+8. Controller `201` status ও JSON response পাঠায়।
 
 ---
 
-## 5. Middleware কী এবং এখানে কোনগুলো আছে?
+# 5. Middleware
 
-Middleware হলো এমন function, যা request route handler-এ পৌঁছানোর আগে request/response processing করতে পারে।
-
-`app.ts`-এ:
+`app.ts`-এ তিনটি built-in middleware configure করা হয়েছে:
 
 ```ts
 app.use(express.json());
@@ -240,46 +306,114 @@ app.use(express.text());
 app.use(express.urlencoded({ extended: true }));
 ```
 
-| Middleware | কাজ | সাধারণ Content-Type |
-|---|---|---|
-| `express.json()` | JSON body parse করে | `application/json` |
-| `express.text()` | Raw text body parse করে | `text/plain` |
-| `express.urlencoded({ extended: true })` | URL-encoded form data parse করে | `application/x-www-form-urlencoded` |
+| Middleware | কাজ |
+|---|---|
+| `express.json()` | JSON request body parse করে |
+| `express.text()` | Plain text request body parse করে |
+| `express.urlencoded({ extended: true })` | URL-encoded form data parse করে |
 
-Middleware configure করার পর route handler-এ `req.body` ব্যবহার করে parsed body পাওয়া যায়।
-
----
-
-## 6. Database Table বুঝে নেওয়া
-
-`users` table-এ বর্তমানে এই column-গুলো define করা হয়েছে:
-
-| Column | PostgreSQL type / constraint | অর্থ |
-|---|---|---|
-| `id` | `SERIAL PRIMARY KEY` | Automatically increment হওয়া unique ID |
-| `name` | `VARCHAR(255)` | User-এর নাম |
-| `email` | `VARCHAR(255) UNIQUE NOT NULL` | Required এবং duplicate হতে পারবে না |
-| `password` | `VARCHAR(255) NOT NULL` | Required password field |
-| `age` | `INT` | User-এর বয়স |
-| `is_active` | `BOOLEAN DEFAULT true` | Default active status |
-| `created_at` | `TIMESTAMP DEFAULT NOW()` | Record তৈরির সময় |
-| `updated_at` | `TIMESTAMP DEFAULT NOW()` | Record তৈরির সময় initial timestamp |
-
-### গুরুত্বপূর্ণ SQL ধারণা
-
-- `CREATE TABLE`: নতুন table তৈরি করে।
-- `IF NOT EXISTS`: একই নামে table থাকলে আবার create করে না।
-- `PRIMARY KEY`: প্রতিটি row-কে uniquely identify করে।
-- `SERIAL`: auto-incrementing integer column তৈরি করে।
-- `NOT NULL`: column-এ `NULL` রাখা যাবে না।
-- `UNIQUE`: একই value একাধিক row-তে থাকতে পারবে না।
-- `DEFAULT true`: value না দিলে default `true` হবে।
-- `NOW()`: বর্তমান timestamp দেয়।
-- `RETURNING *`: INSERT/UPDATE/DELETE-এর affected row ফেরত দেয়।
+Middleware route handler-এর আগে request process করে। তাই controller-এ parsed body পাওয়া যায়।
 
 ---
 
-## 7. API Documentation — CRUD Operations
+# 6. User Interface / Type Declaration
+
+বর্তমান `user.interface.ts`:
+
+```ts
+export interface IUser {
+  id?: string;
+  name: string;
+  email: string;
+  password: string;
+  age: number;
+  is_active?: boolean;
+}
+```
+
+## এই interface কি ঠিক আছে?
+
+**পুরোপুরি ঠিক নয়।** Basic interface হিসেবে কাজের শুরু ভালো, কিন্তু database schema এবং API-এর create/update behavior-এর সঙ্গে কয়েকটি mismatch আছে।
+
+### সমস্যা ১: `id?: string`
+
+Database-এ:
+
+```sql
+id SERIAL PRIMARY KEY
+```
+
+`SERIAL` integer ID তৈরি করে। তাই TypeScript model-এ ID সাধারণত `number` হওয়া উচিত, `string` নয়।
+
+```ts
+id: number;
+```
+
+### সমস্যা ২: একই `IUser` create এবং update—দুই জায়গায় ব্যবহার
+
+Create করার সময় name, email, password প্রয়োজন হতে পারে। কিন্তু Update করার সময় সব field পাঠানো বাধ্যতামূলক নয়।
+
+বর্তমান service:
+
+```ts
+const updateUserByIdFromDB = async (payload: IUser, id: string) => {
+```
+
+এখানে `IUser` ব্যবহার করায় TypeScript অনুযায়ী update payload-এ `name`, `email`, `password`, `age` সব required। অথচ SQL-এ `COALESCE()` দিয়ে optional field update করার ব্যবস্থা করা হয়েছে।
+
+এটি type design-এর mismatch।
+
+### সমস্যা ৩: `age: number`
+
+Database-এ `age INT` column-এ `NOT NULL` দেওয়া নেই। অর্থাৎ database `NULL` গ্রহণ করতে পারে। কিন্তু interface-এ `age: number` বাধ্যতামূলক।
+
+API-তে age optional করতে চাইলে type-ও সেই অনুযায়ী হওয়া উচিত।
+
+### প্রস্তাবিত Type Design
+
+একটি পরিষ্কার design হতে পারে:
+
+```ts
+export interface IUser {
+  id: number;
+  name: string | null;
+  email: string;
+  password: string;
+  age: number | null;
+  is_active: boolean;
+}
+
+export type CreateUserInput = {
+  name: string;
+  email: string;
+  password: string;
+  age?: number;
+};
+
+export type UpdateUserInput = {
+  name?: string;
+  password?: string;
+  age?: number;
+  is_active?: boolean;
+};
+```
+
+এখানে:
+
+- `IUser` database থেকে পাওয়া পূর্ণ user record বোঝায়।
+- `CreateUserInput` নতুন user তৈরির request body বোঝায়।
+- `UpdateUserInput` update করার সময় optional fields বোঝায়।
+- `id` number, কারণ database-এর `SERIAL` integer।
+- `name` ও `age` nullable, কারণ বর্তমান table schema-তে এগুলো `NOT NULL` নয়।
+- `is_active` boolean, কারণ column-এর type BOOLEAN এবং default true।
+
+**খেয়াল রাখবে:** এই proposed types ব্যবহার করতে হলে `user.service.ts` এবং controller-এর parameter type-ও update করতে হবে। শুধু interface file পরিবর্তন করলেই পুরো type mismatch ঠিক হবে না।
+
+আরও একটি design decision: যদি business rule অনুযায়ী `name` এবং `age` অবশ্যই দিতে হয়, তাহলে database column-এও `NOT NULL` constraint দেওয়া এবং create input-এ required রাখা উচিত। Type ও database schema একই rule অনুসরণ করবে।
+
+---
+
+# 7. CRUD API Documentation
 
 Base URL:
 
@@ -287,45 +421,28 @@ Base URL:
 http://localhost:5000
 ```
 
-বর্তমানে `app.ts`-এ ৬টি route আছে।
+User route mount করা হয়েছে:
 
-### 7.1 Root Route — Server check
+```ts
+app.use('/api/v1/users', userRoute);
+```
 
-| বিষয় | মান |
-|---|---|
-| Method | `GET` |
-| Endpoint | `/` |
-| কাজ | Server response পরীক্ষা |
+`user.route.ts`-এ পাঁচটি route আছে।
+
+| Method | Endpoint | Controller | কাজ |
+|---|---|---|---|
+| POST | `/api/v1/users` | `createUser` | নতুন user তৈরি |
+| GET | `/api/v1/users` | `getAllUsers` | সব user পাওয়া |
+| GET | `/api/v1/users/:id` | `getUserById` | নির্দিষ্ট user পাওয়া |
+| PUT | `/api/v1/users/:id` | `updateUserById` | user update |
+| DELETE | `/api/v1/users/:id` | `deleteUserById` | user delete |
+
+## 7.1 Create User
 
 Request:
 
 ```http
-GET http://localhost:5000/
-```
-
-Response:
-
-```json
-{
-  "success": true,
-  "message": "This is root route",
-  "author": "Rifad"
-}
-```
-
-### 7.2 Create User — নতুন user তৈরি
-
-| বিষয় | মান |
-|---|---|
-| Method | `POST` |
-| Endpoint | `/api/v1/users` |
-| SQL operation | `INSERT` |
-| Success status | `201 Created` |
-
-Request:
-
-```http
-POST http://localhost:5000/api/v1/users
+POST /api/v1/users
 Content-Type: application/json
 ```
 
@@ -340,7 +457,9 @@ Body:
 }
 ```
 
-Route-এর মূল query:
+Controller `userService.createUserIntoDB(req.body)` call করে।
+
+Service query:
 
 ```sql
 INSERT INTO users (name, email, password, age)
@@ -354,85 +473,54 @@ Values:
 [name, email, password, age]
 ```
 
-**`$1`, `$2`, `$3`, `$4` কী?**
+Response status: `201 Created`
 
-এগুলো PostgreSQL parameter placeholders। Query string-এর মধ্যে user input সরাসরি জুড়ে না দিয়ে আলাদা values হিসেবে পাঠানো হয়। এতে SQL injection-এর ঝুঁকি কমে।
+**সতর্কতা:** বর্তমান code password hash না করে database-এ রাখে এবং `RETURNING *`-এর কারণে password response-এ চলে আসতে পারে। Production-এ এটি অবশ্যই ঠিক করতে হবে।
 
-**`RETURNING *` কী?**
-
-নতুন insert হওয়া row-টি database থেকে ফেরত দেয়।
-
-> Security note: বর্তমান route password সরাসরি insert করছে এবং `RETURNING *` দিয়ে password-সহ row response-এ পাঠাতে পারে। বাস্তব application-এ password hash করে store করতে হবে এবং response-এ password কখনো পাঠানো যাবে না।
-
-### 7.3 Get All Users — সব user পাওয়া
-
-| বিষয় | মান |
-|---|---|
-| Method | `GET` |
-| Endpoint | `/api/v1/users` |
-| SQL operation | `SELECT` |
-| Success status | `200 OK` |
+## 7.2 Get All Users
 
 Request:
 
 ```http
-GET http://localhost:5000/api/v1/users
+GET /api/v1/users
 ```
 
-Query:
+Service query:
 
 ```sql
 SELECT * FROM users;
 ```
 
-- `SELECT` database থেকে data পড়ে।
-- `*` সব column নির্বাচন করে।
-- `result.rows` পাওয়া সব row-এর array।
+`result.rows`-এ পাওয়া user records controller response-এর `data`-তে পাঠানো হয়।
 
-### 7.4 Get Single User — ID দিয়ে user পাওয়া
+Response status: `200 OK`
 
-| বিষয় | মান |
-|---|---|
-| Method | `GET` |
-| Endpoint | `/api/v1/users/:id` |
-| SQL operation | `SELECT ... WHERE` |
-| Success status | `200 OK` |
+## 7.3 Get User By ID
 
-Request example:
+Request:
 
 ```http
-GET http://localhost:5000/api/v1/users/1
+GET /api/v1/users/1
 ```
 
-Query:
+Service query:
 
 ```sql
 SELECT * FROM users WHERE id = $1;
 ```
 
-এখানে `:id` হলো route parameter। `req.params.id` দিয়ে এটি পাওয়া যায়।
+Controller থেকে `req.params.id` service-এ পাঠানো হয়।
 
-```ts
-const { id } = req.params;
-```
+Response status: `200 OK` (বর্তমান controller-এ)।
 
-`WHERE id = $1` শুধু ওই ID-র row নির্বাচন করে।
+**অসম্পূর্ণতা:** user না থাকলে `result.rows[0]` undefined হতে পারে। এই controller-এ এখনো explicit `404` check নেই।
 
-**বর্তমান implementation-এর note:** ID না পাওয়া গেলে `result.rows[0]` undefined হতে পারে। এই route-এ এখনো explicit `404 User not found` check নেই।
+## 7.4 Update User
 
-### 7.5 Update User — user-এর তথ্য পরিবর্তন
-
-| বিষয় | মান |
-|---|---|
-| Method | `PUT` |
-| Endpoint | `/api/v1/users/:id` |
-| SQL operation | `UPDATE` |
-| Success status | `200 OK` |
-
-Request example:
+Request:
 
 ```http
-PUT http://localhost:5000/api/v1/users/1
+PUT /api/v1/users/1
 Content-Type: application/json
 ```
 
@@ -446,7 +534,7 @@ Body example:
 }
 ```
 
-মূল query:
+Service query:
 
 ```sql
 UPDATE users
@@ -460,43 +548,22 @@ WHERE id = $5
 RETURNING *;
 ```
 
-Values:
+`COALESCE(new_value, old_column)`:
 
-```ts
-[name ?? null, password ?? null, age ?? null, is_active ?? null, id]
-```
+- নতুন value NULL না হলে নতুন value ব্যবহার করে।
+- নতুন value NULL হলে আগের column value রেখে দেয়।
 
-**`COALESCE(value, existing_column)` কী করে?**
+`rowCount === 0` হলে controller `404 User not found` পাঠায়।
 
-`COALESCE` প্রথম non-NULL value ফেরত দেয়।
+## 7.5 Delete User
 
-- নতুন value দেওয়া হলে সেই value ব্যবহার হবে।
-- value `NULL` হলে আগের column value রাখা হবে।
-
-উদাহরণ: শুধু `name` পাঠালে `age`, `password` এবং `is_active` আগের মতো থাকবে।
-
-**`updated_at = NOW()`** update operation-এর সময় timestamp-টি বর্তমান সময়ে সেট করে।
-
-**`result.rowCount === 0`** হলে বোঝায় ওই ID-তে কোনো row update হয়নি। তখন route `404 User not found` পাঠায়।
-
-> `PUT` সাধারণত সম্পূর্ণ resource replace বোঝায়; এখানে optional field দিয়ে partial update করা হচ্ছে। REST semantics অনুযায়ী পরে `PATCH` ব্যবহার করার কথা বিবেচনা করা যায়। তবে বর্তমান route হলো `PUT`।
-
-### 7.6 Delete User — user মুছে ফেলা
-
-| বিষয় | মান |
-|---|---|
-| Method | `DELETE` |
-| Endpoint | `/api/v1/users/:id` |
-| SQL operation | `DELETE` |
-| Success status | `200 OK` |
-
-Request example:
+Request:
 
 ```http
-DELETE http://localhost:5000/api/v1/users/1
+DELETE /api/v1/users/1
 ```
 
-Query:
+Service query:
 
 ```sql
 DELETE FROM users
@@ -504,193 +571,345 @@ WHERE id = $1
 RETURNING *;
 ```
 
-- `DELETE FROM users` user row মুছে দেয়।
-- `WHERE id = $1` নির্দিষ্ট ID-র row নির্বাচন করে।
-- `RETURNING *` মুছে ফেলা row ফেরত দেয়।
-- `rowCount === 0` হলে user পাওয়া যায়নি, তাই `404` response পাঠানো হয়।
+`rowCount === 0` হলে controller `404 User not found` পাঠায়। অন্যথায় `200 OK` response দেয়।
 
 ---
 
-## 8. `async`, `await`, `try/catch` এবং `pool.query()`
+# 8. Route, Controller ও Service-এর পার্থক্য
 
-Database query asynchronous operation। তাই route handler-এ `async/await` ব্যবহার করা হয়েছে।
+এই তিনটি file-এর কাজ আলাদা:
+
+### Route — কোন URL-এ কোন function চলবে
 
 ```ts
-try {
+router.post('/', userController.createUser);
+router.get('/', userController.getAllUsers);
+router.get('/:id', userController.getUserById);
+router.put('/:id', userController.updateUserById);
+router.delete('/:id', userController.deleteUserById);
+```
+
+Route শুধু HTTP method ও endpoint-এর সঙ্গে controller connect করে।
+
+### Controller — Request ও Response সামলায়
+
+উদাহরণ:
+
+```ts
+const getAllUsers = async (req: Request, res: Response) => {
+  try {
+    const result = await userService.getAllusersFromDB();
+
+    res.status(200).json({
+      success: true,
+      message: 'All users fetched successfully',
+      data: result.rows,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error?.message,
+      error: error,
+    });
+  }
+};
+```
+
+Controller:
+
+- request থেকে data নেয়;
+- service function call করে;
+- success/error অনুযায়ী response পাঠায়।
+
+### Service — Database logic সামলায়
+
+উদাহরণ:
+
+```ts
+const getAllusersFromDB = async () => {
   const result = await pool.query('SELECT * FROM users');
-  res.status(200).json({
-    success: true,
-    data: result.rows,
-  });
-} catch (error: any) {
+  return result;
+};
+```
+
+Service-এ SQL query রাখা হয়েছে। Controller সরাসরি SQL না লেখায় separation বজায় থাকে।
+
+---
+
+# 9. TypeScript Type Declaration Review
+
+Project-এ TypeScript ব্যবহার করা হয়েছে, তবে type safety এখনো পুরোপুরি অর্জিত হয়নি।
+
+## ভালো দিক
+
+- `Application`, `Request`, `Response` type import করা হয়েছে।
+- `import type` syntax ব্যবহার করা হয়েছে।
+- `IUser` interface declare করা হয়েছে।
+- Service function-এর payload-এ `IUser` ব্যবহার করা হয়েছে।
+- `tsconfig.json`-এ `strict: true` আছে।
+- `verbatimModuleSyntax: true` আছে।
+- `noUncheckedIndexedAccess: true` আছে।
+- `exactOptionalPropertyTypes: true` আছে।
+
+## যেসব জায়গায় type improve করা দরকার
+
+### ১. Controller-এর `req.body` typed নয়
+
+বর্তমান:
+
+```ts
+const createUser = async (req: Request, res: Response) => {
+  const result = await userService.createUserIntoDB(req.body);
+};
+```
+
+এখানে `Request`-এর body generic দেওয়া হয়নি। Express-এর default body type `any`, তাই `req.body`-তে ভুল property পাঠালেও TypeScript যথাযথভাবে ধরতে পারবে না।
+
+Create controller-এ উদাহরণ:
+
+```ts
+import type { Request, Response } from 'express';
+import type { CreateUserInput } from './user.interface';
+
+const createUser = async (
+  req: Request<{}, {}, CreateUserInput>,
+  res: Response,
+) => {
+  // controller logic
+};
+```
+
+Update controller-এ `UpdateUserInput` ব্যবহার করা উচিত।
+
+> TypeScript request body type runtime validation নয়। Client ভুল data পাঠাতে পারে; তাই Zod বা অন্য validation library দিয়ে runtime validation প্রয়োজন।
+
+### ২. `id as string` cast
+
+বর্তমান:
+
+```ts
+const { id } = req.params;
+await userService.getUserByIdFromDB(id as string);
+```
+
+এখানে `as string` দিয়ে type assertion করা হয়েছে। এটি runtime conversion করে না। Express route parameter string হওয়ায় project-এর Express type অনুযায়ী সরাসরি string ব্যবহার করা সম্ভব কি না যাচাই করে unnecessary assertion বাদ দেওয়া ভালো।
+
+### ৩. `error: any`
+
+বর্তমান controller-গুলোতে:
+
+```ts
+catch (error: any) {
+```
+
+`any` TypeScript-এর type checking দুর্বল করে। এর পরিবর্তে `unknown` ব্যবহার করে error type narrow করা ভালো:
+
+```ts
+catch (error: unknown) {
+  const message =
+    error instanceof Error ? error.message : 'Something went wrong';
+
   res.status(500).json({
     success: false,
-    message: error?.message,
+    message,
   });
 }
 ```
 
-- `async`: function-কে asynchronous function করে।
-- `await`: Promise resolve/reject হওয়া পর্যন্ত ওই async function-এর পরের কাজ অপেক্ষা করায়।
-- `try`: সফল operation-এর code রাখা হয়।
-- `catch`: error হলে তা handle করা হয়।
-- `pool.query()`: database-এ SQL query পাঠায়।
-- `result.rows`: query থেকে পাওয়া row-এর array।
-- `result.rowCount`: কতটি row affected হয়েছে।
+### ৪. Database result-এর row type
 
-বর্তমান error handler কিছু ক্ষেত্রে raw error object client-কে পাঠায়। Production application-এ database-এর internal details client-কে না দেখিয়ে safe error message পাঠানো উচিত।
+বর্তমানে `pool.query()`-তে row generic দেওয়া হয়নি। তাই database result-এর row shape স্পষ্টভাবে declare করা ভালো।
+
+উদাহরণ:
+
+```ts
+const result = await pool.query<IUser>(
+  'SELECT * FROM users',
+);
+```
+
+এটি ব্যবহার করার আগে `IUser`-কে database row-এর প্রকৃত shape অনুযায়ী ঠিক করতে হবে।
+
+### ৫. `config.connectionString as string`
+
+এই assertion runtime-এ environment variable আছে কি না যাচাই করে না। Application startup-এর সময় `DATABASE_URL` missing হলে error দিয়ে বন্ধ করা উচিত।
 
 ---
 
-## 9. Installation ও Run করার নিয়ম
+# 10. `tsconfig.json` Review
 
-### Step 1: Project folder-এ যাও
+বর্তমান গুরুত্বপূর্ণ compiler options:
 
-```bash
-cd assignment-2
-```
+| Option | বর্তমান value | কাজ |
+|---|---|---|
+| `rootDir` | `./src` | Source file-এর root |
+| `outDir` | `./dist` | Compiled file-এর output |
+| `module` | `esnext` | ES module output |
+| `target` | `esnext` | JavaScript target |
+| `moduleResolution` | `bundler` | Bundler-style module resolution |
+| `types` | `["node"]` | Node.js global types |
+| `sourceMap` | `true` | Debugging support |
+| `declaration` | `true` | `.d.ts` declaration file generate |
+| `declarationMap` | `true` | Declaration source mapping |
+| `noUncheckedIndexedAccess` | `true` | Indexed access-এ undefined বিবেচনা |
+| `exactOptionalPropertyTypes` | `true` | Optional property-র strict semantics |
+| `strict` | `true` | Strict type checking |
+| `verbatimModuleSyntax` | `true` | Type-only import/export স্পষ্ট করা |
+| `isolatedModules` | `true` | প্রতিটি file আলাদাভাবে transpile করা যায় এমন সীমা |
+| `noUncheckedSideEffectImports` | `true` | Side-effect import resolve না হলে error |
+| `moduleDetection` | `force` | প্রতিটি file-কে module হিসেবে ধরা |
+| `skipLibCheck` | `true` | Dependency declaration file check skip |
 
-### Step 2: Dependencies install করো
+## `declaration: true` কি ঠিক?
+
+হ্যাঁ, এটি TypeScript compiler-কে `.d.ts` declaration file generate করতে বলে। Library/package তৈরি করলে এটি কাজে লাগে।
+
+তবে এই project-এ বর্তমানে `tsx watch` দিয়ে TypeScript সরাসরি চালানো হচ্ছে। `tsx` development runtime নিজে declaration file generate করে না। Declaration file তৈরি করতে `tsc` চালাতে হবে।
+
+Project-টি যদি শুধু backend application হয় এবং অন্য project-এ type declaration publish করার পরিকল্পনা না থাকে, তাহলে `declaration` ও `declarationMap` এখন বাধ্যতামূলক নয়। রাখতে পারো, তবে build script configure করতে হবে।
+
+## `moduleResolution: "bundler"` কি ঠিক?
+
+বর্তমান project-এ Node.js + `tsx` + ESM ব্যবহার হচ্ছে। `bundler` resolution bundler-oriented। সরাসরি Node.js ESM application-এর জন্য `NodeNext` module ও resolution configuration-ও বিবেচনা করা যায়। তবে পরিবর্তনের আগে package-এর ESM setup এবং import path পরীক্ষা করতে হবে।
+
+---
+
+# 11. Install ও Run
+
+Project folder-এ:
 
 ```bash
 npm install
 ```
 
-### Step 3: `.env` configure করো
-
-Project root-এ `.env` file রাখো:
+`.env` configure করো:
 
 ```env
 PORT=5000
 DATABASE_URL=your_neon_database_connection_string
 ```
 
-NeonDB dashboard থেকে নিজের PostgreSQL connection string নিতে হবে। আসল credential public-এ share করবে না।
-
-### Step 4: Development server চালু করো
+Development server:
 
 ```bash
 npm run dev
 ```
 
-`package.json`-এ script:
+বর্তমান `package.json` script:
 
 ```json
-{
-  "scripts": {
-    "dev": "tsx watch ./src/server.ts"
-  }
-}
+"dev": "tsx watch ./src/server.ts"
 ```
 
-`tsx watch` development mode-এ source file পরিবর্তন হলে server process restart করে।
-
-### Step 5: Server পরীক্ষা করো
+Root route পরীক্ষা:
 
 ```text
 http://localhost:5000/
 ```
 
-Terminal-এ server চালু হওয়ার log দেখা উচিত।
+User API:
 
----
-
-## 10. `package.json` ও `tsconfig.json`
-
-### `package.json`
-
-এখানে project metadata, dependency এবং npm script থাকে।
-
-```json
-"scripts": {
-  "dev": "tsx watch ./src/server.ts"
-}
+```text
+http://localhost:5000/api/v1/users
 ```
 
-- `npm install`: dependency install করে।
-- `npm run dev`: development server চালু করে।
-- `npm test`: বর্তমান project-এ placeholder script; এখনো automated test configure করা হয়নি।
+---
 
-### `tsconfig.json`
+# 12. Package ও Type Dependencies
 
-TypeScript compiler কীভাবে project-এর `.ts` file বুঝবে ও compile করবে, তা এখানে configure করা হয়।
+বর্তমান `package.json` অনুযায়ী:
 
-| Option | অর্থ |
-|---|---|
-| `rootDir: "./src"` | Source TypeScript file-এর root folder |
-| `outDir: "./dist"` | Compile output folder |
-| `module: "esnext"` | ES module syntax ব্যবহার |
-| `target: "esnext"` | Modern JavaScript target |
-| `moduleResolution: "bundler"` | Bundler-style module resolution |
-| `strict: true` | Strict type checking চালু |
-| `sourceMap: true` | Debugging-এর জন্য source map তৈরি |
-| `declaration: true` | Type declaration file তৈরি |
-| `skipLibCheck: true` | Dependency declaration file-এর type checking skip |
+### Dependencies
+
+- `express`
+- `pg`
+- `dotenv`
+- `tsx`
+- `@types/pg`
+
+### Dev Dependencies
+
+- `@types/express`
+- `@types/node`
+- `typescript`
+
+`@types/pg` বর্তমানে `dependencies`-এ আছে। সাধারণত এটি `devDependencies`-এ রাখা যায়, কারণ এটি compile-time type package; runtime-এ প্রয়োজন হয় না। তবে এটি application চালানোর মূল বাধা নয়।
+
+`npm test` script এখনো placeholder:
+
+```json
+"test": "echo \"Error: no test specified\" && exit 1"
+```
+
+অর্থাৎ automated test এখনো তৈরি করা হয়নি।
 
 ---
 
-## 11. Current Issues ও Security Checklist
+# 13. Current Issues & Next Improvements
 
-এইগুলো বর্তমান code review-এ পাওয়া বিষয়; সবগুলো এখনো fix হয়েছে এমন নয়।
+নিচের checklist-টি বর্তমান source code review অনুযায়ী:
 
-- [ ] `src/db/index.ts`-এ `IF NOT EXISTs` typo ঠিক করে `IF NOT EXISTS` করা।
-- [ ] `server.ts`-এ `await initDB()` ব্যবহার করে database initialize হওয়ার পর server listen করানো।
-- [ ] Database initialization fail হলে server start বন্ধ করার ব্যবস্থা করা।
-- [ ] `.gitignore`-এ `node_modules/` ও `dist/` যোগ করা; `.env` ignore করা আছে।
-- [ ] Password hash করে database-এ রাখা (যেমন bcrypt)।
-- [ ] API response থেকে password বাদ দেওয়া।
-- [ ] Request body validation যোগ করা।
-- [ ] `GET /api/v1/users/:id`-এ user না পেলে `404` পাঠানো।
-- [ ] Duplicate email (`UNIQUE` constraint) error আলাদাভাবে handle করা।
-- [ ] Raw database error object client-কে না পাঠানো।
-- [ ] Authentication ও authorization যোগ করা।
-- [ ] Automated API test যোগ করা।
-- [ ] Production-এর জন্য logging ও centralized error handling তৈরি করা।
+## Must Fix
 
-**বিশেষ নিরাপত্তা সতর্কতা:** database credential যদি কখনো public repository বা অন্য কারও সঙ্গে share হয়ে থাকে, NeonDB থেকে password rotate করে নতুন connection string `.env`-এ ব্যবহার করো।
+- [ ] `CREATE TABLE IF NOT EXISTs` → `CREATE TABLE IF NOT EXISTS`।
+- [ ] `server.ts`-এ `await initDB()` করা।
+- [ ] Database initialization fail হলে server startup বন্ধ করা।
+- [ ] `IUser.id`-কে database ID-এর সঙ্গে মিলিয়ে `number` করা।
+- [ ] Create ও Update-এর জন্য আলাদা input type তৈরি করা।
+- [ ] Controller-এর `req.body`-তে নির্দিষ্ট type দেওয়া।
+- [ ] `GET /:id`-এ user না পেলে `404` response দেওয়া।
+- [ ] Password hash করে store করা।
+- [ ] Response থেকে password বাদ দেওয়া।
+- [ ] `error: any` বাদ দিয়ে `unknown` ব্যবহার করা।
+- [ ] Request body runtime validation যোগ করা।
+
+## Next Level Improvements
+
+- [ ] Centralized error handling middleware।
+- [ ] Authentication (JWT/session)।
+- [ ] Authorization / Role-Based Access Control।
+- [ ] Pagination ও filtering।
+- [ ] Automated API testing।
+- [ ] Logging।
+- [ ] Build/start scripts।
+- [ ] Environment variable validation।
 
 ---
 
-## 12. Practice করার জন্য SQL
-
-Database-এর ধারণা আরও ভালো করতে NeonDB SQL Editor-এ নিচের query-গুলো practice করতে পারো।
+# 14. Practice SQL
 
 ```sql
 -- সব user দেখা
 SELECT * FROM users;
 
--- নির্দিষ্ট ID-র user দেখা
+-- ID দিয়ে user দেখা
 SELECT * FROM users WHERE id = 1;
 
--- active user দেখা
+-- Active user দেখা
 SELECT * FROM users WHERE is_active = true;
 
--- user-এর বয়স পরিবর্তন
+-- User-এর age update
 UPDATE users SET age = 25 WHERE id = 1;
 
--- user delete করা
+-- User delete
 DELETE FROM users WHERE id = 1;
 ```
 
-সতর্কতা: `UPDATE` বা `DELETE` চালানোর আগে `WHERE` condition ঠিক আছে কি না যাচাই করবে। `WHERE` বাদ পড়লে একাধিক বা সব row পরিবর্তন/মুছে যেতে পারে।
+সতর্কতা: `UPDATE` ও `DELETE` query চালানোর আগে `WHERE` condition যাচাই করবে।
 
 ---
 
-## 13. Learning Summary
+# 15. Learning Summary
 
-এই project করতে গিয়ে যে backend concepts practice হচ্ছে:
+এই assignment-এ তুমি শুধু CRUD API তৈরি করোনি; code-কে আলাদা layer-এ সাজানোর practice-ও করেছ।
 
-1. Express application তৈরি ও configure করা।
-2. Middleware দিয়ে request body parse করা।
-3. Routes ও HTTP methods বোঝা।
-4. `req.body` থেকে request data নেওয়া।
-5. `req.params` দিয়ে URL parameter নেওয়া।
-6. `res.status().json()` দিয়ে response পাঠানো।
-7. PostgreSQL connection pool তৈরি করা।
-8. SQL `CREATE`, `INSERT`, `SELECT`, `UPDATE`, `DELETE` ব্যবহার করা।
-9. Parameterized query ও `$1`, `$2` placeholders বোঝা।
-10. `RETURNING *` ও `rowCount` ব্যবহার করা।
-11. `async/await` এবং `try/catch` দিয়ে asynchronous database operation handle করা।
-12. Configuration `.env` file-এ রাখা।
+- **Route:** কোন endpoint-এ কোন controller চলবে।
+- **Controller:** request ও response handle করবে।
+- **Service:** business/database operation চালাবে।
+- **Interface:** TypeScript-এ data structure declare করবে।
+- **Database:** PostgreSQL-এ data store করবে।
+- **Config:** environment variable manage করবে।
+- **App:** Express middleware ও route configure করবে।
+- **Server:** application start করবে।
 
-**মনে রাখবে:** `app.ts` application ও routes সামলায়, `config/index.ts` configuration সামলায়, `db/index.ts` database connection ও table initialization সামলায়, আর `server.ts` application চালু করে। এই separation-টাই project structure বোঝার মূল বিষয়।
+সবচেয়ে গুরুত্বপূর্ণ বিষয়: TypeScript interface, API input type এবং database schema—এই তিনটির মধ্যে সামঞ্জস্য রাখতে হবে। `IUser` হলো database-এর পূর্ণ User record, আর Create/Update input হলো client থেকে আসা data। এদের আলাদা type রাখলে project আরও maintainable ও type-safe হবে।
