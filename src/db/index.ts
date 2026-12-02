@@ -1,5 +1,5 @@
-import { Pool } from "pg";
-import config from "../config";
+import { Pool } from 'pg';
+import config from '../config';
 
 // serverless postgressql database er sathe pool diya express.js er connection kora hoyase
 export const pool = new Pool({
@@ -11,7 +11,7 @@ export const pool = new Pool({
 export const initDB = async () => {
   try {
     await pool.query(`
-      CREATE TABLE IF NOT EXISTs users(
+      CREATE TABLE IF NOT EXISTS users(
       id SERIAL PRIMARY KEY,
       name VARCHAR(255),
       email VARCHAR(255) UNIQUE NOT NULL,
@@ -23,7 +23,19 @@ export const initDB = async () => {
       updated_at TIMESTAMP DEFAULT NOW()
       );
       `);
-    console.log('Database Connected');
+    // console.log('Database Connected');
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS profile(
+      id SERIAL PRIMARY KEY,
+      user_id INT UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+      bio TEXT,
+      address TEXT,
+      phone VARCHAR(15),
+      gender VARCHAR(15),
+      created_at TIMESTAMP DEFAULT NOW(),
+      updated_at TIMESTAMP DEFAULT NOW()
+      )
+      `);
   } catch (error) {
     console.log(error);
   }

@@ -3,7 +3,7 @@ import config from './config';
 import { initDB } from './db';
 
 const main = async () => {
-  initDB();
+  await initDB();
 
   app.listen(config.port, () => {
     console.log(`The server is running on the port ${config.port}`);
