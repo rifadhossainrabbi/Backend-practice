@@ -38,8 +38,13 @@ const loginUserIntoDB = async (payload: { email: string; password: string }) => 
   }
 
   // Why jwt here? -> jwt is used to generate a token that can be used to authenticate the user in future requests. The token is generated using the user's id, email, and name as the payload, and is signed with a secret key. The token is then returned to the client, which can use it to authenticate future requests.
-  const accessToken = jwt.sign(jwtPayload, config.jwtSecret, { expiresIn: "1d" });
-  return {accessToken, user: user.rows[0]};
+  const accessToken = jwt.sign(jwtPayload, config.jwtSecret, { expiresIn: "1h" });
+
+  const refreshToken = jwt.sign(jwtPayload, config.refreshSecret, { expiresIn: "10d" });
+
+
+
+  return {accessToken,refreshToken, user: user.rows[0]};
 }
 
 export const authService = {

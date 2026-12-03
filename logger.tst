@@ -42,3 +42,7 @@ Method: POST | URL: /api/v1/users | Time: Thu Dec 03 2026 16:13:07 GMT+0600 (Ban
 Method: POST | URL: /api/v1/users | Time: Thu Dec 03 2026 16:16:12 GMT+0600 (Bangladesh Standard Time)
 
 Method: POST | URL: /api/v1/users | Time: Thu Dec 03 2026 16:16:24 GMT+0600 (Bangladesh Standard Time)
+
+Method: POST | URL: /api/v1/auth/login | Time: Thu Dec 03 2026 17:35:36 GMT+0600 (Bangladesh Standard Time)
+
+Method: POST | URL: /api/v1/auth/login | Time: Thu Dec 03 2026 17:43:16 GMT+0600 (Bangladesh Standard Time)
