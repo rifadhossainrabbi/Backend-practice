@@ -5,6 +5,7 @@ export interface IUser {
   password: string;
   age: number | null;
   is_active: boolean;
+  role?: string;
 }
 
 export type CreateUserInput = {

@@ -34,6 +34,7 @@ const loginUserIntoDB = async (payload: { email: string; password: string }) => 
     id: user.rows[0].id,
     email: user.rows[0].email,
     name: user.rows[0].name,
+    role: user.rows[0].role,
   }
 
   // Why jwt here? -> jwt is used to generate a token that can be used to authenticate the user in future requests. The token is generated using the user's id, email, and name as the payload, and is signed with a secret key. The token is then returned to the client, which can use it to authenticate future requests.
